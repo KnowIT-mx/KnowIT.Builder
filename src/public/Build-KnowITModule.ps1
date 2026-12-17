@@ -1,4 +1,8 @@
 ﻿function Build-KnowITModule {
+    <#
+    .SYNOPSIS
+    Builds a KnowIT module project into a single script module with its manifest.
+    #>
 
     [CmdletBinding(DefaultParameterSetName = 'BuildNumber')]
     [Alias('build')]
@@ -72,6 +76,18 @@
         Write-Build
 
         ProcessSourceFolders $moduleData
+        if($moduleData.BuildHelp) {
+            # Read the markdown before writing the .psm1, which references the help file of documented commands
+            try {
+                ImportCommandHelp $moduleData
+            }
+            catch {
+                Write-Warning 'A problem occurred reading the markdown help:'
+                Write-Warning $_
+                Write-Warning 'The module will continue to build, but help file will not be included.'
+                $moduleData.BuildHelp = $false
+            }
+        }
         BuildPSM $moduleData
 
         if($extra = $moduleData.ExtraContent) {
@@ -79,14 +95,7 @@
             Copy-Item $extra -Destination $moduleData.OutputFolder -Recurse -Force
         }
         if($moduleData.BuildHelp) {
-            try {
-                BuildHelpFile $moduleData
-            }
-            catch {
-                Write-Warning 'A problem ocurred building the help file:'
-                Write-Warning $_
-                Write-Warning 'The module will continue to build, but help file will not be included.'
-            }
+            BuildHelpFile $moduleData
         }
 
         Write-Build

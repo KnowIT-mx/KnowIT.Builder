@@ -9,30 +9,48 @@
     }
 }
 
-function BuildHelpFile ($ModuleData)
+# Reads the command help from the markdown files in docs/<ModuleName> into $ModuleData.CommandHelp,
+# skipping commands with 'status: obsolete'. Runs before BuildPSM, which needs the documented commands.
+function ImportCommandHelp ($ModuleData)
 {
-    $moduleName = $ModuleData.ModuleName
-    Write-Build "Building Help File: '$moduleName-Help.xml'..."
-
     AssertPlatyPSModule
-    $docsPath = $ModuleData.DocsFolder
-    $outputFolder = Split-Path $ModuleData.OutputFolder
+    $helpFileName = "$($ModuleData.ModuleName)-Help.xml"
+    $mdFiles = Get-ChildItem -Path $ModuleData.DocsFolder -Filter '*.md' -File
 
-    $mdFiles = Get-ChildItem -Path $docsPath -Filter '*.md' -File -ErrorAction SilentlyContinue
-    if(!$mdFiles -or $mdFiles.Count -eq 0) {
-        Write-Warning "No markdown files found in '$docsPath'. Skipping help file generation."
-        return
-    }
-
-    $helpFile =
+    [array]$commandHelp =
         Measure-PlatyPSMarkdown $mdFiles.FullName
         | Where-Object { $_.FileType -match 'CommandHelp' -and $_.Metadata.status -ne 'obsolete' }
         | Import-MarkdownCommandHelp -Path { $_.FilePath }
-        | Export-MamlCommandHelp -OutputFolder $outputFolder -Force
 
-    if($helpFile.Count -gt 1) {
-        throw "$($helpFile.Count) help files generated. Check the 'external help file:' section in the markdown file headers.
-        The file name must match the module name and is case sensitive."
+    if(!$commandHelp) {
+        throw "No command help found in the markdown files of '$($ModuleData.DocsFolder)'."
     }
-    # $helpFile
+    $wrongHeader = $commandHelp.Where({ $_.Metadata['external help file'] -cne $helpFileName })
+    if($wrongHeader) {
+        throw "The 'external help file' header must be '$helpFileName' (case sensitive) in the help of: $($wrongHeader.Title -join ', ')"
+    }
+
+    Write-Build "  Found markdown help for $($commandHelp.Count) commands"
+    $ModuleData.CommandHelp = $commandHelp
+}
+
+# Writes <ModuleName>-Help.xml (MAML) from $ModuleData.CommandHelp into the module output folder.
+function BuildHelpFile ($ModuleData)
+{
+    $helpFile = Join-Path $ModuleData.OutputFolder "$($ModuleData.ModuleName)-Help.xml"
+    Write-Build "Building Help File: '$(Split-Path $helpFile -Leaf)'..."
+
+    # Relative links (to other markdown files) work in the docs, but make 'Get-Help -Full' fail
+    foreach($link in $ModuleData.CommandHelp.RelatedLinks) {
+        if(![uri]::IsWellFormedUriString($link.Uri, [UriKind]::Absolute)) {
+            $link.Uri = ''
+        }
+    }
+
+    # PlatyPS creates the <Module Name> folder inside the given folder
+    $null = $ModuleData.CommandHelp | Export-MamlCommandHelp -OutputFolder (Split-Path $ModuleData.OutputFolder) -Force
+
+    if(!(Test-Path $helpFile -PathType Leaf)) {
+        throw "Help file '$helpFile' was not generated. Check the 'Module Name' header of the markdown files."
+    }
 }

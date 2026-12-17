@@ -33,7 +33,8 @@
     Write-Build
 
     Write-Build "Checking for markdown documentation in: '$($ModuleData.DocsFolder.Replace($ModuleData.ProjectFolder, '.'))'..."
-    if(Test-Path $ModuleData.DocsFolder -Filter '*.md') {
+    # Test-Path -Filter returns $true for an existing empty folder, so look for the files themselves
+    if(Get-ChildItem $ModuleData.DocsFolder -Filter '*.md' -File -ErrorAction Ignore) {
         Write-Build "  Help file will be generated from markdown files."
         $ModuleData.BuildHelp = $true
     }
