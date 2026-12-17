@@ -1,4 +1,8 @@
 ﻿function New-KnowITModule {
+    <#
+    .SYNOPSIS
+    Creates a new KnowIT module project.
+    #>
 
     [CmdletBinding()]
     param(

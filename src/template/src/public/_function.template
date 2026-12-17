@@ -1,4 +1,10 @@
 ﻿function {{FunctionName}} {
+    <#
+    .SYNOPSIS
+
+    .DESCRIPTION
+
+    #>
 
     [CmdletBinding()]
     param(

@@ -1,4 +1,8 @@
 ﻿function Test-KnowITModule {
+    <#
+    .SYNOPSIS
+    Runs the Pester tests of a KnowIT module project.
+    #>
 
     [CmdletBinding()]
     [Alias('test')]

@@ -1,7 +1,11 @@
 ﻿function Write-KnowITBuild {
+    <#
+    .SYNOPSIS
+    Writes a build progress message to the host.
+    #>
 
     [CmdletBinding()]
-    [Alias('Out-Build','echo')]
+    [Alias('Out-Build')]
     param(
         [Parameter(Position = 0, ParameterSetName = 'Message',
                 ValueFromPipeline)]

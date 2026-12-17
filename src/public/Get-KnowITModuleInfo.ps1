@@ -1,5 +1,9 @@
-
+﻿
 function Get-KnowITModuleInfo {
+    <#
+    .SYNOPSIS
+    Gets the data of a KnowIT module project.
+    #>
 
     [CmdletBinding()]
     [Alias('moduleinfo')]

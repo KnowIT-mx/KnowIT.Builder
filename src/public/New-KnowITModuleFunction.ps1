@@ -1,4 +1,8 @@
 ﻿function New-KnowITModuleFunction {
+    <#
+    .SYNOPSIS
+    Creates the source file of a new public function in a KnowIT module project.
+    #>
 
     [CmdletBinding()]
     [Alias('nfunc')]
