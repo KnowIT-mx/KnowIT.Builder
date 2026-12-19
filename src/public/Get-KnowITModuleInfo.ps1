@@ -20,6 +20,6 @@ function Get-KnowITModuleInfo {
         $null = ValidateVersion $data.Version
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }

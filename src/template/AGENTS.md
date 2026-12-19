@@ -134,7 +134,7 @@ function Get-KnowITData {
         # ...
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }
 ```
@@ -164,8 +164,9 @@ function Get-KnowITData {
 The pattern above aims to make public functions behave, as much as possible, like cmdlets compiled in C#:
 
 - **Caller preferences.** A function in a script module runs in the module's scope and does not see preference variables set by its caller (`$VerbosePreference`, `$DebugPreference`, `$WhatIfPreference`, `$ConfirmPreference`, and so on). `Update-CallerPreference $PSCmdlet`, the first statement of the function, copies them from the caller, as a compiled cmdlet would see them. Common parameters passed explicitly (`-Verbose`, `-WhatIf`, `-ErrorAction`...) take precedence.
-- **Errors stop the function.** It also sets `$ErrorActionPreference = 'Stop'` inside the function (unless `-ErrorAction` was passed), so any failed statement ends the function, as an exception ends a compiled cmdlet. Do not set `$ErrorActionPreference` by hand.
-- **One error, from the function.** The `catch` block reports the failure with `$PSCmdlet.WriteError($_)`: the caller gets a single error record attributed to the function, not the internal statement that failed.
+- **Errors stop the function.** It also sets `$ErrorActionPreference = 'Stop'` inside the function, even when `-ErrorAction` was passed, so any failed statement ends the function, as an exception ends a compiled cmdlet. Do not set `$ErrorActionPreference` by hand.
+- **One non-terminating error, from the function.** The `catch` block reports the failure with `$PSCmdlet.WriteCallerError($_)`, a method that `Update-CallerPreference` adds to `$PSCmdlet`. It writes the error with the caller's `$ErrorActionPreference`, or with `-ErrorAction` when it was passed, as a compiled cmdlet does: by default the caller gets one error attributed to the function and goes on; with `Stop` (preference or parameter) the error is terminating for the caller. Do not use `$PSCmdlet.WriteError($_)` in the `catch` block: it would use the `'Stop'` of the function and always stop the caller.
+- **Always stop the caller.** For a failure that must end the caller's script whatever its preferences, use `$PSCmdlet.ThrowTerminatingError($_)` instead.
 
 `Update-CallerPreference` lives in `src/private/KnowIT.ModuleHelpers.ps1`, which comes from KnowIT.Builder. Do not change it in the module: improvements belong in KnowIT.Builder, so every module can take them.
 

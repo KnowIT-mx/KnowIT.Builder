@@ -102,6 +102,6 @@
         }
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }

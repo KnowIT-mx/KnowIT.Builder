@@ -83,6 +83,6 @@
         } | Receive-Job -Wait -AutoRemoveJob
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }

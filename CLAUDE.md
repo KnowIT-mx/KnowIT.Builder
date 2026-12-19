@@ -23,6 +23,7 @@ On top of the general steps (build, check in a clean process):
   ```
 
 - Changes to `KnowIT.ModuleHelpers.ps1`: check that both copies are identical (`git diff --no-index src/private/KnowIT.ModuleHelpers.ps1 src/template/src/private/KnowIT.ModuleHelpers.ps1`). Also run the code that ships in generated modules on Windows PowerShell 5.1 (`powershell.exe -NoProfile ...`), which is available on this machine.
+- Tests: `./run.ps1; Test-KnowITModule`, and on 5.1 with `-AsJob -JobVersion 5.1`. On this machine Windows PowerShell only finds Pester 3.4: put the PowerShell 7 modules folder (where Pester 5+ is installed) first in the job's `PSModulePath`, for example `-InitializationScript ([scriptblock]::Create("`$env:PSModulePath = '<folder>;' + `$env:PSModulePath"))`.
 
 ## Commits and pushes
 
@@ -33,10 +34,9 @@ On top of the general steps (build, check in a clean process):
 
 ## Status
 
-As of 2026-12-16: version line `0.8.x-prerelease`, 7 public commands. All of them have markdown help in `docs/KnowIT.Builder/`, generated with `Update-KnowITModuleDocs`, and the build turns it into `KnowIT.Builder-Help.xml`. There are no Pester tests yet.
+As of 2026-12-19: version line `0.8.x-prerelease`, 7 public commands. All of them have markdown help in `docs/KnowIT.Builder/`, generated with `Update-KnowITModuleDocs`, and the build turns it into `KnowIT.Builder-Help.xml`. The error pattern (`Update-CallerPreference` + `$PSCmdlet.WriteCallerError($_)`) behaves like a compiled cmdlet; Pester tests cover it on PowerShell 7 and 5.1 (`tests/`). The other commands have no tests yet.
 
 Pending:
 
-- Error pattern: proposal to make `Update-CallerPreference` plus the `catch` block behave like a compiled cmdlet in every case (diagnosis and options in `docs/error-handling.md`). It was tested in a scratch module on PowerShell 7 and 5.1 but not applied: it changes behavior for every generated module.
 - `New-KnowITModule` ignores `$SkipGitInit` (not a parameter).
 - The pipeline runs only on `master`: nothing builds or validates `dev` or pull requests.

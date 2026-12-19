@@ -55,6 +55,7 @@ src/
     src/Module.psm1          # Renamed to <ModuleName>.psm1
     src/public/_function.template
     src/private/KnowIT.ModuleHelpers.ps1
+tests/                       # Pester tests
 out/KnowIT.Builder/          # Build output (gitignored)
 ```
 
@@ -70,7 +71,7 @@ out/KnowIT.Builder/          # Build output (gitignored)
 ./build.ps1 -OutputPath dir  # build to dir/KnowIT.Builder
 ```
 
-`-Version` and `-BuildNumber` are mutually exclusive. Run everything from the repository root. There is no linter, and no automated tests yet.
+`-Version` and `-BuildNumber` are mutually exclusive. Run everything from the repository root. There is no linter. The Pester tests are in `tests/` (see [Testing](#testing)).
 
 ## Where this repository departs from the general guide
 
@@ -112,8 +113,10 @@ When changing the build:
 
 ## Testing
 
-- There are no automated tests yet. Verify changes by building and running the affected commands. For help changes, check `Get-Help <Command> -Full` on the built module in a new process. For template or build changes, also run the end-to-end check.
-- New tests follow the general guide (`tests/`, Pester 5+, `$TestDrive`). Run them with `./run.ps1; Test-KnowITModule`.
+- Pester tests cover only `Update-CallerPreference` and the error pattern so far (`tests/Private/Update-CallerPreference.Tests.ps1`). They load `KnowIT.ModuleHelpers.ps1` into a dynamic module, so the test code is the caller in another session state, as with a real module, and they compare the results with those of a compiled cmdlet. They also check that the two copies of the file are identical.
+- Run them with `./run.ps1; Test-KnowITModule`, and on Windows PowerShell 5.1 with `Test-KnowITModule -AsJob -JobVersion 5.1`, because that code ships in generated modules.
+- For everything else, verify changes by building and running the affected commands. For help changes, check `Get-Help <Command> -Full` on the built module in a new process. For template or build changes, also run the end-to-end check.
+- New tests follow the general guide (`tests/`, Pester 5+, `$TestDrive`).
 
 ## Branches, CI and releases
 
@@ -126,7 +129,6 @@ When changing the build:
 
 Current code that does not follow the guides. Fix it when you work on that area, and do not copy it:
 
-- The error pattern does not fully match compiled cmdlets yet. Without an explicit `-ErrorAction`, the error that a function reports is terminating for the caller, because `WriteError` uses the `'Stop'` that `Update-CallerPreference` set inside the function. With `-ErrorAction SilentlyContinue`, the function keeps running after a failed statement. Diagnosis and possible fixes: [docs/error-handling.md](docs/error-handling.md).
 - `New-KnowITModule` checks `$SkipGitInit`, which is not a parameter, so `git init` always runs.
 - `ParseSource` writes to `$SourceBuilder` (a variable of `BuildPSM`, through dynamic scope) instead of its own `$Builder` parameter.
 - `BuildPSM.ps1`, `Manifest.ps1` and `ModuleData.ps1` have no BOM.

@@ -102,7 +102,7 @@
         BuildManifest $moduleData
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
     finally {
         Pop-Location

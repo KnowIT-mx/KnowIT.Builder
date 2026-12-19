@@ -32,7 +32,7 @@ process {
         Write-Host "[BUILD] $Message" -ForegroundColor $Color
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }
 
