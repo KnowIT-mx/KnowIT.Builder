@@ -7,4 +7,5 @@
 $ErrorActionPreference = 'Stop'
 
 ./run.ps1
+Test-KnowITModule
 Build-KnowITModule @PSBoundParameters

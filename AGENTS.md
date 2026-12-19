@@ -32,8 +32,8 @@ The full help of each command is in [docs/KnowIT.Builder/](docs/KnowIT.Builder/)
 
 ```text
 module.psd1                  # Project data of KnowIT.Builder
-build.ps1                    # CI build: ./run.ps1 + Build-KnowITModule @PSBoundParameters
-dev-build.ps1                # Local build with version '1.0.x-development'
+build.ps1                    # CI build: ./run.ps1 + Test-KnowITModule + Build-KnowITModule @PSBoundParameters
+dev-build.ps1                # Local build: tests (also on Windows PowerShell 5.1 on Windows), then version '1.0.x-development'
 run.ps1                      # Imports src/KnowIT.Builder.psm1 into the current session
 azure-pipelines.yml          # Build, publish to the PowerShell Gallery, mirror to GitHub
 docs/KnowIT.Builder/         # Markdown help of the commands (source of truth)
@@ -65,8 +65,8 @@ out/KnowIT.Builder/          # Build output (gitignored)
 
 ```powershell
 ./run.ps1                    # load the module from src/ (re-run after every change)
-./dev-build.ps1              # build to out/KnowIT.Builder, version 1.0.<minutes>-development
-./build.ps1 -BuildNumber 5   # build like CI: version from module.psd1, 'x' replaced by 5
+./dev-build.ps1              # run the tests (7 and, on Windows, 5.1), then build to out/KnowIT.Builder, version 1.0.<minutes>-development
+./build.ps1 -BuildNumber 5   # run the tests, then build like CI: version from module.psd1, 'x' replaced by 5
 ./build.ps1 -Version 1.2.3   # build an explicit version
 ./build.ps1 -OutputPath dir  # build to dir/KnowIT.Builder
 ```
@@ -114,7 +114,7 @@ When changing the build:
 ## Testing
 
 - Pester tests cover only `Update-CallerPreference` and the error pattern so far (`tests/Private/Update-CallerPreference.Tests.ps1`). They load `KnowIT.ModuleHelpers.ps1` into a dynamic module, so the test code is the caller in another session state, as with a real module, and they compare the results with those of a compiled cmdlet. They also check that the two copies of the file are identical.
-- Run them with `./run.ps1; Test-KnowITModule`, and on Windows PowerShell 5.1 with `Test-KnowITModule -AsJob -JobVersion 5.1`, because that code ships in generated modules.
+- `build.ps1`, and so the pipeline, runs them on PowerShell 7 before building and stops if one fails. `dev-build.ps1` also runs them on Windows PowerShell 5.1 when it runs on Windows, putting first in the job's `PSModulePath` the modules folder of the newest Pester 5+ that PowerShell 7 sees, because Windows PowerShell may only find Pester 3.4. Run them with `./run.ps1; Test-KnowITModule`, and on Windows PowerShell 5.1 with `Test-KnowITModule -AsJob -JobVersion 5.1`, because that code ships in generated modules.
 - For everything else, verify changes by building and running the affected commands. For help changes, check `Get-Help <Command> -Full` on the built module in a new process. For template or build changes, also run the end-to-end check.
 - New tests follow the general guide (`tests/`, Pester 5+, `$TestDrive`).
 

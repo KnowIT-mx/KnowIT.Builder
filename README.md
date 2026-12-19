@@ -1,110 +1,217 @@
 # KnowIT.Builder
 
-A PowerShell module designed to standardize and simplify the development of PowerShell modules within KnowIT.
+KnowIT.Builder creates, builds, tests and documents PowerShell modules with a common structure. You write one function per file. KnowIT.Builder turns the sources into a single `.psm1` file, generates the manifest and the help file, and leaves the module ready to publish.
 
-> 🚧 This module is in **early stage** of development.
+It works the same whether you write the code yourself or with a coding agent (Claude Code, GitHub Copilot, Codex, Cursor...): every new project includes guidelines for agents that describe its conventions.
 
-## 📋 Overview
-
-
-KnowIT.Builder provides the commands and functions necessary to:
-
-- **Create new PowerShell modules** with standardized structure and configuration
-- **Generate functions** following predefined templates
-- **Manage versions** and module metadata
-
-The purpose is to ensure consistency, quality, and maintainability across all modules developed within the organization, facilitating collaboration and change control.
-
-## 🚀 Main Features
-
-### New-KnowITModule
-Creates a new PowerShell module with standardized base structure.
-
-```pwsh
-PS> New-KnowITModule -Name KnowIT.NewModule -Path C:\repos\Modules
-```
-
-### New-KnowITModuleFunction
-Generates a new function within a module, applying predefined templates.
-
-```pwsh
-PS> New-KnowITModuleFunction -Name Get-KnowITData
-
-# or with alias:
-PS> nfunc GetKnowITData
-```
-
-### Build-KnowITModule
-Compiles and packages the module, using versioning configured in the manifest.
-
-```pwsh
-PS> Build-KnowITModule
-
-# or with alias
-PS> build
-```
+> 🚧 KnowIT.Builder is a prerelease (`0.8.x`). Commands and conventions may still change.
 
 ## 📦 Requirements
 
-- PowerShell 7.2 or higher
-- Windows PowerShell 5.1+ (partial compatibility)
+- PowerShell 7.4 or later to develop and build. The modules you build can target Windows PowerShell 5.1 (see [PowerShell versions](#-powershell-versions)).
+- [Pester](https://pester.dev) 5 or later, to run tests.
+- [Microsoft.PowerShell.PlatyPS](https://www.powershellgallery.com/packages/Microsoft.PowerShell.PlatyPS) 1.0.3 or later, for the help files.
+- Git (optional): new projects start as a Git repository.
 
-## ⚙️ Development
+## 🚀 Installation
 
-### Project Structure
+```powershell
+Install-PSResource KnowIT.Builder -Prerelease
+Install-PSResource Pester, Microsoft.PowerShell.PlatyPS
+```
+
+With PowerShellGet 2, use `Install-Module KnowIT.Builder -AllowPrerelease` instead.
+
+## ⚡ Quick start
+
+```powershell
+New-KnowITModule -Name KnowIT.Inventory -Path C:\repos
+cd C:\repos\KnowIT.Inventory
+
+nfunc Get-KnowITServer       # creates src/public/Get-KnowITServer.ps1
+# ... write the function ...
+
+./run.ps1                    # loads the module from src/ to try it
+Get-KnowITServer
+
+./dev-build.ps1              # builds out/KnowIT.Inventory
+docs                         # creates the markdown help in docs/KnowIT.Inventory
+test                         # runs the Pester tests
+```
+
+## 🗂️ The project
+
+`New-KnowITModule` creates this structure:
 
 ```text
-src/
-├── public/                    # Public functions (exported)
-├── private/                   # Private functions (internal)
-└── KnowIT.Builder.psm1        # Main module file
-
-template/                      # Base structure for new modules
-├── src/
-│   ├── public/
-│   ├── private/
-│   └── Module.psm1
-└── module.psd1                # Example manifest
-
-module.psd1                    # KnowIT.Builder module manifest
-build.ps1                      # Build script for CI/CD
-dev-build.ps1                  # Build script for development
+KnowIT.Inventory/
+├── module.psd1               # Project data: name, version, source folders, manifest values
+├── run.ps1                   # Imports the module from src/ into the current session
+├── dev-build.ps1             # Development build to out/KnowIT.Inventory
+├── AGENTS.md, CLAUDE.md      # Guidelines for coding agents
+├── .gitignore, .gitattributes
+└── src/
+    ├── KnowIT.Inventory.psm1 # Module root: initialization code
+    ├── public/               # Exported functions, one per file
+    │   └── _function.template
+    └── private/              # Internal helpers
+        └── KnowIT.ModuleHelpers.ps1
 ```
 
-### Development Sandbox
+You add `tests/` for the Pester tests and, after the first build, `docs/` holds the help. The build output goes to `out/`, which Git ignores.
 
-Run the sandbox for testing during development:
+`module.psd1` is not the module manifest: it holds the data that KnowIT.Builder needs, and the build generates the manifest from it.
 
 ```powershell
-.\run.ps1
+@{
+    ModuleName    = 'KnowIT.Inventory'
+    ModuleId      = '<GUID created by New-KnowITModule>'
+    Description   = 'Server inventory commands'
+    Author        = 'KnowIT'
+    Version       = '1.0.x-beta'
+
+    PSSourceFiles = 'public', 'private'    # the folder named public is exported
+    ExtraContent  = '*.ps1xml'             # files copied as is to the output
+    ExternalModules = 'Az.Accounts'        # RequiredModules of the manifest
+
+    Manifest = @{                          # any parameter of New-ModuleManifest
+        PowerShellVersion = 7.4
+        Tags              = 'Inventory'
+    }
+}
 ```
 
-### Local Build
+The `x` of the version is replaced on each build: by the build number (`build -BuildNumber 42` gives `1.0.42-beta`) or, without one, by the Unix time in minutes. The full list of keys is in the guidelines that come with each project (`AGENTS.md`).
 
-To build the module in your development environment:
+## 🛠️ Commands
+
+| Command | Alias | What it does |
+| --- | --- | --- |
+| [New-KnowITModule](docs/KnowIT.Builder/New-KnowITModule.md) | | Creates a module project and initializes its Git repository |
+| [New-KnowITModuleFunction](docs/KnowIT.Builder/New-KnowITModuleFunction.md) | `nfunc` | Creates a public function from the project's template |
+| [Build-KnowITModule](docs/KnowIT.Builder/Build-KnowITModule.md) | `build` | Builds the module: `.psm1`, manifest and help file |
+| [Test-KnowITModule](docs/KnowIT.Builder/Test-KnowITModule.md) | `test` | Runs the Pester tests, in the session or in a job (also on Windows PowerShell 5.1) |
+| [Update-KnowITModuleDocs](docs/KnowIT.Builder/Update-KnowITModuleDocs.md) | `docs` | Creates or updates the markdown help from the built module |
+| [Get-KnowITModuleInfo](docs/KnowIT.Builder/Get-KnowITModuleInfo.md) | `moduleinfo` | Returns the processed data of `module.psd1` |
+| [Write-KnowITBuild](docs/KnowIT.Builder/Write-KnowITBuild.md) | `Out-Build` | Writes `[BUILD]` progress messages, for build scripts |
+
+`Get-Help <Command> -Full` shows the full help of each command.
+
+## 🔄 Working on a module
+
+### Write functions
+
+Create every public function with `nfunc Verb-Noun`. The file comes from `src/public/_function.template`, which you can adapt to the project, with the help block, `[CmdletBinding()]` and the error pattern ready:
 
 ```powershell
-.\dev-build.ps1
+function Get-KnowITServer {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory, Position = 0)]
+        [string]$Name
+    )
+
+    try {
+        Update-CallerPreference $PSCmdlet
+
+        # ...
+    }
+    catch {
+        $PSCmdlet.WriteCallerError($_)
+    }
+}
 ```
 
-To build with a specific version:
+With this pattern, the function behaves like a compiled cmdlet:
+
+- It honors the caller's `$VerbosePreference`, `$WhatIfPreference` and the other preference variables.
+- The first failed statement ends the function.
+- The caller gets a single error, from the function: non-terminating by default, terminating with `-ErrorAction Stop` or `$ErrorActionPreference = 'Stop'`.
+
+Put internal helpers in `src/private/`. Run `./run.ps1` after each change to reload the module from the sources.
+
+### Build
+
+`build` (or `./dev-build.ps1`) merges the source files into `out/<ModuleName>/<ModuleName>.psm1` and writes the manifest. The exported functions and aliases come from the code: in each file of `public/`, the first function and the aliases of its `[Alias()]` attribute. You do not maintain lists of exports.
+
+A few lines of the sources have a special meaning for the build. Code between `#region SKIP_BUILD` and `#endregion` is left out. Lines that start with `using` are moved to the top of the built file. The details are in the project's `AGENTS.md`.
+
+### Document
+
+1. Write comment-based help in the function, with at least `.SYNOPSIS` and `.DESCRIPTION`.
+2. Build and run `docs`. It creates `docs/<ModuleName>/<Command>.md` for each command.
+3. From then on, edit the markdown. After changing parameters, build and run `docs` again: it updates the syntax and keeps your text.
+
+The build turns the markdown into `<ModuleName>-Help.xml`, which `Get-Help` uses.
+
+### Test
+
+Write Pester tests in `tests/`, for example `tests/Public/Get-KnowITServer.Tests.ps1`, and run them:
 
 ```powershell
-.\build.ps1 -Version "1.0.0"
-.\build.ps1 -BuildNumber 5
+test                                                 # in the current session
+test -OutputModulePath out/KnowIT.Inventory          # importing the built module first
+test -OutputModulePath out/KnowIT.Inventory -AsJob -JobVersion 5.1   # on Windows PowerShell 5.1
 ```
+
+Without `-OutputModulePath`, the tests load the module themselves, for example by importing `src/<ModuleName>.psm1` in `BeforeAll`. When tests fail, `test` writes an error, so a build script with `$ErrorActionPreference = 'Stop'` stops.
+
+### Publish
+
+Build with the final version and publish the output folder:
+
+```powershell
+build -BuildNumber 42
+Publish-PSResource -Path out/KnowIT.Inventory -Repository PSGallery -ApiKey $apiKey
+```
+
+## 💻 PowerShell versions
+
+The build always runs on PowerShell 7.4 or later, but the module runs on the version set in `Manifest.PowerShellVersion` (7.4 in new projects). To support Windows PowerShell 5.1:
+
+- set `PowerShellVersion = '5.1'`;
+- keep all the code compatible with 5.1 (no `??`, `?:`, `&&`, `ForEach-Object -Parallel`...);
+- run the tests on 5.1 with `test -AsJob -JobVersion 5.1`.
+
+The files that come from the template are already compatible with 5.1.
+
+## 🤖 Working with coding agents
+
+Each project includes guidelines for agents:
+
+- **`AGENTS.md`** describes the conventions: structure, how the build treats the sources, code style, the error pattern, versions, documentation and tests. Copilot, Codex, Cursor and most other agents read it.
+- **`CLAUDE.md`** imports `AGENTS.md` and adds notes for Claude Code: how to run PowerShell commands, how to check a change, and the file encoding.
+
+To get the most out of them:
+
+1. Fill in the **This module** section at the end of `AGENTS.md`: what the module is for, its dependencies, the services it uses and how it is released. Notes that apply only to your module go there.
+2. Ask for whole tasks in your own words. The guidelines already tell the agent how to do them. For example:
+   - *"Add a `Get-KnowITServer` command that reads the servers from the inventory API, with tests."*
+   - *"Build, update the help and run the tests on PowerShell 7 and 5.1."*
+3. Review the result as you would review a colleague's code. The agent builds the module and runs the tests, but you decide what goes into the repository.
+
+The agent uses the same commands that you do, so you can mix manual work and agent work in the same project.
+
+## 🔁 Updating a project
+
+`New-KnowITModule` copies the template once, and later KnowIT.Builder versions do not change existing projects. When a version improves the shared files, copy them into your project:
+
+- `src/private/KnowIT.ModuleHelpers.ps1` (shared helpers, such as `Update-CallerPreference`);
+- `src/public/_function.template`, `AGENTS.md` and `CLAUDE.md`.
+
+The template is in the `template` folder of the installed module: `(Get-Module KnowIT.Builder -ListAvailable)[0].ModuleBase`. Some changes also require updating existing functions. For example, the error pattern moved from `$PSCmdlet.WriteError($_)` to `$PSCmdlet.WriteCallerError($_)` in the `catch` blocks, which needs the new `KnowIT.ModuleHelpers.ps1`.
 
 ## 🤝 Contributing
 
-This module is developed with the vision of becoming an open source project. The modular architecture and use of standardized templates facilitate external collaboration and community maintenance.
+KnowIT.Builder is built with its own commands. The guidelines for working on this repository, for people and agents, are in [AGENTS.md](AGENTS.md).
 
 ## 🙌 Acknowledgments
 
-This project was inspired by and built upon the idea and concepts from [ModuleTools](https://github.com/belibug/ModuleTools). We acknowledge the original work and the foundation it provided for KnowIT.Builder's development.
+This project was inspired by the ideas and concepts of [ModuleTools](https://github.com/belibug/ModuleTools). We acknowledge the original work and the foundation it provided for KnowIT.Builder.
 
 ## 📃 License
 
-© 2025 KnowIT Soluciones. All rights reserved.
+[MIT](LICENSE) © 2026 KnowIT Soluciones
 
 ## 👤 Author
 
