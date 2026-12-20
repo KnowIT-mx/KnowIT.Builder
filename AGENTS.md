@@ -48,7 +48,7 @@ src/
     Sources.ps1              # ProcessSourceFolders, FindCurrentPSM
     Version.ps1              # ValidateVersion, GetBuildVersion
     Common.ps1               # AssertPesterModule
-    KnowIT.ModuleHelpers.ps1 # Shared helpers; identical copy in src/template/src/private/
+    KnowIT.ModuleHelpers.ps1 # Shared helpers; the build scripts copy it to src/template/src/private/
   template/                  # Copied by New-KnowITModule; shipped in the package as ExtraContent
     AGENTS.md, CLAUDE.md     # Guidelines for generated modules (the general guide)
     module.psd1, run.ps1, dev-build.ps1, dot.gitignore, dot.gitattributes
@@ -101,7 +101,7 @@ When changing the build:
 
 ## Template maintenance
 
-- `src/private/KnowIT.ModuleHelpers.ps1` and `src/template/src/private/KnowIT.ModuleHelpers.ps1` must stay identical. Change both in the same commit.
+- Edit only `src/private/KnowIT.ModuleHelpers.ps1`. `build.ps1` and `dev-build.ps1` copy it over `src/template/src/private/KnowIT.ModuleHelpers.ps1` before the tests, so a change made only in the template copy is lost. Before committing a change to it, run `./dev-build.ps1` (or `./build.ps1`) so the template copy is updated and the tests run, and commit both files together. If you commit without building, first check that the copies are identical: `git diff --no-index src/private/KnowIT.ModuleHelpers.ps1 src/template/src/private/KnowIT.ModuleHelpers.ps1` prints nothing.
 - Keep the template files compatible with Windows PowerShell 5.1.
 - `src/template/AGENTS.md` and `src/template/CLAUDE.md` are read inside generated modules. Write them in generic terms ("the module"), without references to files of this repository.
 - After changing the template or the build, run the end-to-end check: create a module with `New-KnowITModule` in a temporary folder, add a function with `New-KnowITModuleFunction`, and build it.
@@ -113,7 +113,7 @@ When changing the build:
 
 ## Testing
 
-- Pester tests cover only `Update-CallerPreference` and the error pattern so far (`tests/Private/Update-CallerPreference.Tests.ps1`). They load `KnowIT.ModuleHelpers.ps1` into a dynamic module, so the test code is the caller in another session state, as with a real module, and they compare the results with those of a compiled cmdlet. They also check that the two copies of the file are identical.
+- Pester tests cover only `Update-CallerPreference` and the error pattern so far (`tests/Private/Update-CallerPreference.Tests.ps1`). They load `KnowIT.ModuleHelpers.ps1` into a dynamic module, so the test code is the caller in another session state, as with a real module, and they compare the results with those of a compiled cmdlet. They also check that the two copies of the file are identical, which matters when they run outside the build scripts (those copy the file first).
 - `build.ps1`, and so the pipeline, runs them on PowerShell 7 before building and stops if one fails. `dev-build.ps1` also runs them on Windows PowerShell 5.1 when it runs on Windows, putting first in the job's `PSModulePath` the modules folder of the newest Pester 5+ that PowerShell 7 sees, because Windows PowerShell may only find Pester 3.4. Run them with `./run.ps1; Test-KnowITModule`, and on Windows PowerShell 5.1 with `Test-KnowITModule -AsJob -JobVersion 5.1`, because that code ships in generated modules.
 - For everything else, verify changes by building and running the affected commands. For help changes, check `Get-Help <Command> -Full` on the built module in a new process. For template or build changes, also run the end-to-end check.
 - New tests follow the general guide (`tests/`, Pester 5+, `$TestDrive`).

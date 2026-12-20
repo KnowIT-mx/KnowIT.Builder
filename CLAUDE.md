@@ -22,7 +22,7 @@ On top of the general steps (build, check in a clean process):
   Pop-Location
   ```
 
-- Changes to `KnowIT.ModuleHelpers.ps1`: check that both copies are identical (`git diff --no-index src/private/KnowIT.ModuleHelpers.ps1 src/template/src/private/KnowIT.ModuleHelpers.ps1`). Also run the code that ships in generated modules on Windows PowerShell 5.1 (`powershell.exe -NoProfile ...`), which is available on this machine.
+- Changes to `KnowIT.ModuleHelpers.ps1`: edit only `src/private/`. Before every commit that touches it, even one made by the user, run `./dev-build.ps1`, which copies it to `src/template/src/private/` and runs the tests, or check that `git diff --no-index src/private/KnowIT.ModuleHelpers.ps1 src/template/src/private/KnowIT.ModuleHelpers.ps1` prints nothing. Both files go in the commit. Also run the code that ships in generated modules on Windows PowerShell 5.1 (`powershell.exe -NoProfile ...`), which is available on this machine.
 - Tests: `./dev-build.ps1 6>&1` runs them on PowerShell 7 and 5.1 before building. On this machine Windows PowerShell only finds Pester 3.4, so `Test-KnowITModule -AsJob -JobVersion 5.1` alone fails: use `dev-build.ps1`, or pass the same `-InitializationScript` it builds.
 
 ## Commits and pushes

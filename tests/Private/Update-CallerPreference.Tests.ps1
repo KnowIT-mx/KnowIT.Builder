@@ -151,6 +151,50 @@ Describe 'Update-CallerPreference' {
             $r.WhatIf | Should -BeTrue
         }
 
+        It 'keeps copying the other caller preferences with -<Name>' -ForEach @(
+            @{ Name = 'ErrorAction'; Value = 'Continue'; Property = 'CallerErrorAction'; FromParameter = 'Continue' }
+            @{ Name = 'WarningAction'; Value = 'Continue'; Property = 'WarningAction'; FromParameter = 'Continue' }
+            @{ Name = 'Verbose'; Value = $false; Property = 'Verbose'; FromParameter = 'SilentlyContinue' }
+            @{ Name = 'Debug'; Value = $false; Property = 'Debug'; FromParameter = 'SilentlyContinue' }
+            @{ Name = 'InformationAction'; Value = 'SilentlyContinue'; Property = 'InformationAction'; FromParameter = 'SilentlyContinue' }
+            if($PSVersionTable.PSVersion -ge [version]'7.4') {
+                @{ Name = 'ProgressAction'; Value = 'Continue'; Property = 'ProgressAction'; FromParameter = 'Continue' }
+            }
+            @{ Name = 'Confirm'; Value = $false; Property = 'Confirm'; FromParameter = 'None' }
+            @{ Name = 'WhatIf'; Value = $false; Property = 'WhatIf'; FromParameter = $false }
+        ) {
+            # The caller values differ from the defaults and from the value passed in the parameter
+            $expected = @{
+                CallerErrorAction = 'SilentlyContinue'
+                WarningAction     = 'Stop'
+                Verbose           = 'Continue'
+                Debug             = 'Continue'
+                InformationAction = 'Continue'
+                ProgressAction    = 'Stop'
+                Confirm           = 'Low'
+                WhatIf            = $true
+            }
+            if($PSVersionTable.PSVersion -lt [version]'7.4') { $expected.Remove('ProgressAction') }
+            $expected[$Property] = $FromParameter
+
+            $params = @{ $Name = $Value }
+            $r = & {
+                $ErrorActionPreference = 'SilentlyContinue'
+                $WarningPreference = 'Stop'
+                $VerbosePreference = 'Continue'
+                $DebugPreference = 'Continue'
+                $InformationPreference = 'Continue'
+                $ProgressPreference = 'Stop'
+                $ConfirmPreference = 'Low'
+                $WhatIfPreference = $true
+                Get-TestPreference @params
+            }
+            $r.ErrorAction | Should -Be 'Stop'
+            foreach($key in $expected.Keys) {
+                $r.$key | Should -Be $expected[$key] -Because "$key must come from the caller or from -$Name"
+            }
+        }
+
         It 'gives precedence to -ProgressAction' -Skip:($PSVersionTable.PSVersion -lt [version]'7.4') {
             $r = & {
                 $ProgressPreference = 'Continue'
@@ -182,8 +226,8 @@ Describe 'Update-CallerPreference' {
             } | Where-Object { $_ -is [Management.Automation.DebugRecord] } | ForEach-Object Message
             $messages | Should -Contain 'Updating [Get-TestPreference] Preference variables:'
             $messages | Should -Contain "  VerbosePreference = 'Continue' (from Caller scope)"
-            $messages | Should -Contain "  ErrorActionPreference = 'Stop' (from Update-CallerPreference)"
             $messages | Should -Contain "  DebugPreference = 'Continue' (from -Debug parameter)"
+            $messages | Should -Contain "  Force ErrorAction = 'Stop' at function scope"
         }
     }
 
