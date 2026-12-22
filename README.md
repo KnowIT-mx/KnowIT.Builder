@@ -4,7 +4,7 @@ KnowIT.Builder creates, builds, tests and documents PowerShell modules with a co
 
 It works the same whether you write the code yourself or with a coding agent (Claude Code, GitHub Copilot, Codex, Cursor...): every new project includes guidelines for agents that describe its conventions.
 
-> 🚧 KnowIT.Builder is a prerelease (`0.8.x`). Commands and conventions may still change.
+> 🚧 KnowIT.Builder is a prerelease (`0.10.x`). Commands and conventions may still change.
 
 ## 📦 Requirements
 
@@ -93,6 +93,7 @@ The `x` of the version is replaced on each build: by the build number (`build -B
 | [Test-KnowITModule](docs/KnowIT.Builder/Test-KnowITModule.md) | `test` | Runs the Pester tests, in the session or in a job (also on Windows PowerShell 5.1) |
 | [Update-KnowITModuleDocs](docs/KnowIT.Builder/Update-KnowITModuleDocs.md) | `docs` | Creates or updates the markdown help from the built module |
 | [Get-KnowITModuleInfo](docs/KnowIT.Builder/Get-KnowITModuleInfo.md) | `moduleinfo` | Returns the processed data of `module.psd1` |
+| [Update-KnowITModuleTemplate](docs/KnowIT.Builder/Update-KnowITModuleTemplate.md) | | Updates the project files that come from the KnowIT.Builder template |
 | [Write-KnowITBuild](docs/KnowIT.Builder/Write-KnowITBuild.md) | `Out-Build` | Writes `[BUILD]` progress messages, for build scripts |
 
 `Get-Help <Command> -Full` shows the full help of each command.
@@ -194,12 +195,16 @@ The agent uses the same commands that you do, so you can mix manual work and age
 
 ## 🔁 Updating a project
 
-`New-KnowITModule` copies the template once, and later KnowIT.Builder versions do not change existing projects. When a version improves the shared files, copy them into your project:
+`New-KnowITModule` copies the template once, and later KnowIT.Builder versions do not change existing projects on their own. After updating KnowIT.Builder, run this from the project, with every change committed (the command requires a clean Git working tree):
 
-- `src/private/KnowIT.ModuleHelpers.ps1` (shared helpers, such as `Update-CallerPreference`);
-- `src/public/_function.template`, `AGENTS.md` and `CLAUDE.md`.
+```powershell
+Update-KnowITModuleTemplate -WhatIf   # see which files would change
+Update-KnowITModuleTemplate           # update them, then review with git diff
+```
 
-The template is in the `template` folder of the installed module: `(Get-Module KnowIT.Builder -ListAvailable)[0].ModuleBase`. Some changes also require updating existing functions. For example, the error pattern moved from `$PSCmdlet.WriteError($_)` to `$PSCmdlet.WriteCallerError($_)` in the `catch` blocks, which needs the new `KnowIT.ModuleHelpers.ps1`.
+It creates the missing files, overwrites the files that come from KnowIT.Builder (`src/private/KnowIT.ModuleHelpers.ps1`, `CLAUDE.md`), updates `AGENTS.md` keeping its `## This module` section and adds the missing lines to `.gitignore`. When a file you may have adapted (`run.ps1`, `dev-build.ps1`, `.gitattributes`, `_function.template`) differs, it keeps it and saves the template version as `<file>.updated`, for you to merge by hand; `-Force` overwrites it instead. `module.psd1` and the module's `.psm1` are never changed. Outside a Git repository it only adds new files (the missing ones and the `.updated` versions) and ignores `-Force`.
+
+Some changes also require updating existing functions. For example, the error pattern moved from `$PSCmdlet.WriteError($_)` to `$PSCmdlet.WriteCallerError($_)` in the `catch` blocks, which needs the new `KnowIT.ModuleHelpers.ps1`.
 
 ## 🤝 Contributing
 

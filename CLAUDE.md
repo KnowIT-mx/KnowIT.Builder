@@ -34,7 +34,7 @@ On top of the general steps (build, check in a clean process):
 
 ## Status
 
-As of 2026-12-19: version line `0.8.x-prerelease`, 7 public commands. All of them have markdown help in `docs/KnowIT.Builder/`, generated with `Update-KnowITModuleDocs`, and the build turns it into `KnowIT.Builder-Help.xml`. The error pattern (`Update-CallerPreference` + `$PSCmdlet.WriteCallerError($_)`) behaves like a compiled cmdlet; Pester tests cover it on PowerShell 7 and 5.1 (`tests/`). The other commands have no tests yet.
+As of 2026-12-29: version line `0.10.x-prerelease`, 8 public commands. All of them have markdown help in `docs/KnowIT.Builder/`, generated with `Update-KnowITModuleDocs`, and the build turns it into `KnowIT.Builder-Help.xml`. The error pattern (`Update-CallerPreference` + `$PSCmdlet.WriteCallerError($_)`) behaves like a compiled cmdlet; Pester tests cover it on PowerShell 7 and 5.1 (`tests/`), and `Update-KnowITModuleTemplate` on PowerShell 7. The other commands have no tests yet.
 
 Pending:
 

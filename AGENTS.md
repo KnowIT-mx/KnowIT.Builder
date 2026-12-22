@@ -17,6 +17,7 @@ Tool-specific notes live in separate files, such as [CLAUDE.md](CLAUDE.md).
 | `Test-KnowITModule` | `test` | Runs Pester 5+ tests, in the current session or in a job (optionally Windows PowerShell 5.1) |
 | `Update-KnowITModuleDocs` | `docs` | Creates or updates the PlatyPS markdown help from the built module |
 | `Get-KnowITModuleInfo` | `moduleinfo` | Returns the processed `module.psd1` data |
+| `Update-KnowITModuleTemplate` | | Updates the files of a module project that come from `src/template/` (keeps the module's own parts) |
 | `Write-KnowITBuild` | `Out-Build` | Writes `[BUILD]` progress messages |
 
 The full help of each command is in [docs/KnowIT.Builder/](docs/KnowIT.Builder/).
@@ -42,12 +43,14 @@ src/
   public/                    # One exported function per file, plus _function.template
   private/
     BuildPSM.ps1             # BuildPSM, ParseSource, SetExternalHelp
-    HelpFile.ps1             # AssertPlatyPSModule, ImportCommandHelp, BuildHelpFile
+    HelpFile.ps1             # ImportCommandHelp, BuildHelpFile
     Manifest.ps1             # BuildManifest
     ModuleData.ps1           # GetModuleFileData, FindProjectRoot, ReplaceModuleData
     Sources.ps1              # ProcessSourceFolders, FindCurrentPSM
     Version.ps1              # ValidateVersion, GetBuildVersion
-    Common.ps1               # AssertPesterModule
+    Template.ps1             # GetTemplateFiles, MergeTemplateText
+    ExternalModules.ps1      # AssertPesterModule, AssertPlatyPSModule
+    Common.ps1               # NewBuildDirectory, ReadTextFile, IsGitRepository, AssertCleanGitTree
     KnowIT.ModuleHelpers.ps1 # Shared helpers; the build scripts copy it to src/template/src/private/
   template/                  # Copied by New-KnowITModule; shipped in the package as ExtraContent
     AGENTS.md, CLAUDE.md     # Guidelines for generated modules (the general guide)
@@ -113,7 +116,8 @@ When changing the build:
 
 ## Testing
 
-- Pester tests cover only `Update-CallerPreference` and the error pattern so far (`tests/Private/Update-CallerPreference.Tests.ps1`). They load `KnowIT.ModuleHelpers.ps1` into a dynamic module, so the test code is the caller in another session state, as with a real module, and they compare the results with those of a compiled cmdlet. They also check that the two copies of the file are identical, which matters when they run outside the build scripts (those copy the file first).
+- `tests/Public/Update-KnowITModuleTemplate.Tests.ps1` creates module projects with `New-KnowITModule` in `$TestDrive` and runs the command on them, with Git (clean and with uncommitted changes) and without it. It uses the KnowIT.Builder already loaded in the session, or imports it from `src/`, and is skipped on Windows PowerShell, where the builder does not run.
+- `tests/Private/Update-CallerPreference.Tests.ps1` covers `Update-CallerPreference` and the error pattern. They load `KnowIT.ModuleHelpers.ps1` into a dynamic module, so the test code is the caller in another session state, as with a real module, and they compare the results with those of a compiled cmdlet. They also check that the two copies of the file are identical, which matters when they run outside the build scripts (those copy the file first).
 - `build.ps1`, and so the pipeline, runs them on PowerShell 7 before building and stops if one fails. `dev-build.ps1` also runs them on Windows PowerShell 5.1 when it runs on Windows, putting first in the job's `PSModulePath` the modules folder of the newest Pester 5+ that PowerShell 7 sees, because Windows PowerShell may only find Pester 3.4. Run them with `./run.ps1; Test-KnowITModule`, and on Windows PowerShell 5.1 with `Test-KnowITModule -AsJob -JobVersion 5.1`, because that code ships in generated modules.
 - For everything else, verify changes by building and running the affected commands. For help changes, check `Get-Help <Command> -Full` on the built module in a new process. For template or build changes, also run the end-to-end check.
 - New tests follow the general guide (`tests/`, Pester 5+, `$TestDrive`).
@@ -123,7 +127,7 @@ When changing the build:
 - `dev` is the trunk: commit and push there. The pipeline does not run on `dev`.
 - `master` is the release branch. Changes reach it through a pull request from `dev`. A push to `master` that touches `src/` or `module.psd1` runs [azure-pipelines.yml](azure-pipelines.yml): it builds with the pipeline's build number (`yyMMrrr`), **publishes to the PowerShell Gallery** and mirrors `master` and the tags to GitHub.
 - `origin` (Azure Repos) is the source of truth. `github` is a mirror that the pipeline force-pushes with `--prune`: never push to it directly.
-- The release line is set by `Version` in `module.psd1` (currently `0.8.x-prerelease`). Change it only when asked.
+- The release line is set by `Version` in `module.psd1` (currently `0.10.x-prerelease`). Change it only when asked.
 
 ## Known deviations
 

@@ -4,7 +4,7 @@ KnowIT.Builder crea, construye, prueba y documenta módulos de PowerShell con un
 
 Funciona igual si escribes el código tú mismo o con un agente de código (Claude Code, GitHub Copilot, Codex, Cursor...): cada proyecto nuevo incluye lineamientos para agentes que describen sus convenciones.
 
-> 🚧 KnowIT.Builder es una versión preliminar (`0.8.x`). Los comandos y las convenciones todavía pueden cambiar.
+> 🚧 KnowIT.Builder es una versión preliminar (`0.10.x`). Los comandos y las convenciones todavía pueden cambiar.
 
 ## 📦 Requisitos
 
@@ -93,6 +93,7 @@ La `x` de la versión se reemplaza en cada construcción: por el número de buil
 | [Test-KnowITModule](docs/KnowIT.Builder/Test-KnowITModule.md) | `test` | Corre las pruebas de Pester, en la sesión o en un job (también en Windows PowerShell 5.1) |
 | [Update-KnowITModuleDocs](docs/KnowIT.Builder/Update-KnowITModuleDocs.md) | `docs` | Crea o actualiza la ayuda en markdown a partir del módulo construido |
 | [Get-KnowITModuleInfo](docs/KnowIT.Builder/Get-KnowITModuleInfo.md) | `moduleinfo` | Devuelve los datos procesados de `module.psd1` |
+| [Update-KnowITModuleTemplate](docs/KnowIT.Builder/Update-KnowITModuleTemplate.md) | | Actualiza los archivos del proyecto que vienen de la plantilla de KnowIT.Builder |
 | [Write-KnowITBuild](docs/KnowIT.Builder/Write-KnowITBuild.md) | `Out-Build` | Escribe mensajes de avance `[BUILD]`, para scripts de construcción |
 
 `Get-Help <Comando> -Full` muestra la ayuda completa de cada comando (en inglés).
@@ -194,12 +195,16 @@ El agente usa los mismos comandos que tú, así que puedes combinar trabajo manu
 
 ## 🔁 Actualizar un proyecto
 
-`New-KnowITModule` copia la plantilla una sola vez, y las versiones posteriores de KnowIT.Builder no modifican los proyectos existentes. Cuando una versión mejora los archivos compartidos, cópialos a tu proyecto:
+`New-KnowITModule` copia la plantilla una sola vez, y las versiones posteriores de KnowIT.Builder no modifican por sí solas los proyectos existentes. Después de actualizar KnowIT.Builder, corre esto desde el proyecto, con todos los cambios ya confirmados (el comando exige el árbol de trabajo de Git limpio):
 
-- `src/private/KnowIT.ModuleHelpers.ps1` (funciones auxiliares compartidas, como `Update-CallerPreference`);
-- `src/public/_function.template`, `AGENTS.md` y `CLAUDE.md`.
+```powershell
+Update-KnowITModuleTemplate -WhatIf   # ver qué archivos cambiarían
+Update-KnowITModuleTemplate           # actualizarlos, y revisar con git diff
+```
 
-La plantilla está en la carpeta `template` del módulo instalado: `(Get-Module KnowIT.Builder -ListAvailable)[0].ModuleBase`. Algunos cambios también requieren actualizar las funciones existentes. Por ejemplo, el patrón de errores pasó de `$PSCmdlet.WriteError($_)` a `$PSCmdlet.WriteCallerError($_)` en los bloques `catch`, lo que requiere el nuevo `KnowIT.ModuleHelpers.ps1`.
+Crea los archivos que falten, sobrescribe los que vienen de KnowIT.Builder (`src/private/KnowIT.ModuleHelpers.ps1`, `CLAUDE.md`), actualiza `AGENTS.md` conservando su sección `## This module` y agrega a `.gitignore` las líneas que le falten. Cuando un archivo que pudiste adaptar (`run.ps1`, `dev-build.ps1`, `.gitattributes`, `_function.template`) es distinto, lo conserva y guarda la versión de la plantilla como `<archivo>.updated`, para que la integres a mano; con `-Force` lo sobrescribe. `module.psd1` y el `.psm1` del módulo nunca se modifican. Fuera de un repositorio de Git solo agrega archivos nuevos (los que falten y las versiones `.updated`) e ignora `-Force`.
+
+Algunos cambios también requieren actualizar las funciones existentes. Por ejemplo, el patrón de errores pasó de `$PSCmdlet.WriteError($_)` a `$PSCmdlet.WriteCallerError($_)` en los bloques `catch`, lo que requiere el nuevo `KnowIT.ModuleHelpers.ps1`.
 
 ## 🤝 Contribuir
 

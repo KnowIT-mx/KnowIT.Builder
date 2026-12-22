@@ -5,7 +5,7 @@ HelpInfoUri: ''
 Locale: en-US
 Module Guid: d96aca93-5299-4999-bca4-2ab84d215f33
 Module Name: KnowIT.Builder
-ms.date: 12/16/2026
+ms.date: 12/21/2026
 PlatyPS schema version: 2024-05-01
 title: KnowIT.Builder Module
 ---
@@ -42,6 +42,10 @@ Runs the Pester tests of a KnowIT module project.
 ### [Update-KnowITModuleDocs](Update-KnowITModuleDocs.md)
 
 Creates or updates the markdown help of a KnowIT module.
+
+### [Update-KnowITModuleTemplate](Update-KnowITModuleTemplate.md)
+
+Updates the files of a KnowIT module project that come from the KnowIT.Builder template.
 
 ### [Write-KnowITBuild](Write-KnowITBuild.md)
 
