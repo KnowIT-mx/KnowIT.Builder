@@ -1,4 +1,10 @@
 ﻿function {{FunctionName}} {
+<#
+    .SYNOPSIS
+
+    .DESCRIPTION
+
+#>
 
     [CmdletBinding()]
     param(
@@ -7,9 +13,9 @@
 
     try {
         Update-CallerPreference $PSCmdlet
-        
+
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }

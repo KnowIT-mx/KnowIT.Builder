@@ -1,5 +1,9 @@
-
+﻿
 function Get-KnowITModuleInfo {
+    <#
+    .SYNOPSIS
+    Gets the data of a KnowIT module project.
+    #>
 
     [CmdletBinding()]
     [Alias('moduleinfo')]
@@ -16,6 +20,6 @@ function Get-KnowITModuleInfo {
         $null = ValidateVersion $data.Version
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }

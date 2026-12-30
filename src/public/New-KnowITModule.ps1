@@ -1,4 +1,8 @@
 ﻿function New-KnowITModule {
+    <#
+    .SYNOPSIS
+    Creates a new KnowIT module project.
+    #>
 
     [CmdletBinding()]
     param(
@@ -37,6 +41,6 @@
         }
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }

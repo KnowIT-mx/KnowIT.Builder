@@ -1,4 +1,8 @@
 ﻿function Update-KnowITModuleDocs {
+    <#
+    .SYNOPSIS
+    Creates or updates the markdown help of a KnowIT module.
+    #>
 
     [CmdletBinding()]
     [Alias('docs')]
@@ -64,12 +68,21 @@
                 $commandsHelp.AddRange($newCmdHelp)
             }
 
-            Write-KnowITBuild 'Generating module index file'
-            $null = New-MarkdownModuleFile -CommandHelp $commandsHelp -OutputFolder $outputFolder -Force
+            # Update the module page when it exists, so its description (written by hand) is kept
+            $moduleFile = Join-Path $using:moduleDocs "$($importedModule.Name).md"
+            if(Test-Path $moduleFile -PathType Leaf) {
+                Write-KnowITBuild 'Updating module index file'
+                $null = Update-MarkdownModuleFile -Path $moduleFile -CommandHelp $commandsHelp -NoBackup -Force
+            }
+            else {
+                Write-KnowITBuild 'Generating module index file'
+                $metadata = @{ 'Module Guid' = $importedModule.Guid.ToString() }
+                $null = New-MarkdownModuleFile -CommandHelp $commandsHelp -OutputFolder $outputFolder -Metadata $metadata -Force
+            }
 
         } | Receive-Job -Wait -AutoRemoveJob
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }

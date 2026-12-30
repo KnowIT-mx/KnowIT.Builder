@@ -1,7 +1,11 @@
 ﻿function Write-KnowITBuild {
+    <#
+    .SYNOPSIS
+    Writes a build progress message to the host.
+    #>
 
     [CmdletBinding()]
-    [Alias('Out-Build','echo')]
+    [Alias('Out-Build')]
     param(
         [Parameter(Position = 0, ParameterSetName = 'Message',
                 ValueFromPipeline)]
@@ -28,7 +32,7 @@ process {
         Write-Host "[BUILD] $Message" -ForegroundColor $Color
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }
 

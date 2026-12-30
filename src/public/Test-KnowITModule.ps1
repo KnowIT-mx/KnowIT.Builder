@@ -1,4 +1,8 @@
 ﻿function Test-KnowITModule {
+    <#
+    .SYNOPSIS
+    Runs the Pester tests of a KnowIT module project.
+    #>
 
     [CmdletBinding()]
     [Alias('test')]
@@ -45,7 +49,7 @@
             $DebugPreference = $DebugPreference
 
             Write-Debug ($PSVersionTable | Out-String)
-            Import-Module Pester -DisableNameChecking
+            Import-Module Pester -DisableNameChecking -MinimumVersion 5.0
 
            # Pester v5 does not support ArrayLists in the configuration Hashtable
             foreach($section in $PesterConfiguration.Values) {
@@ -98,6 +102,6 @@
         }
     }
     catch {
-        $PSCmdlet.WriteError($_)
+        $PSCmdlet.WriteCallerError($_)
     }
 }

@@ -6,13 +6,28 @@
     New-Item $Path -ItemType Directory -Force
 }
 
-function AssertPesterModule {
-    $pester = Get-Module -Name Pester -ListAvailable -Verbose:$false
-    | Sort-Object -Property Version -Descending
-    | Select-Object -First 1
+function ReadTextFile ([string]$Path)
+{
+    $bytes = [IO.File]::ReadAllBytes($Path)
+    $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+    $text = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    return @{ Text = $text; Bom = $bom }
+}
 
-    if(!$pester -or $pester.Version.Major -lt 5) {
-        throw 'Pester module v5 or later is not installed. Please install it from the PowerShell Gallery. Run the following command:`n
-         `Install-PSResource -Name Pester -Version ''[5.0.0,)'' -Repository PSGallery`'
+function IsGitRepository ([string]$ProjectFolder)
+{
+    $git = Get-Command git -CommandType Application -ErrorAction Ignore
+    if(!$git) {
+        return $false
+    }
+    $null = & $git -C $ProjectFolder rev-parse --is-inside-work-tree 2>&1
+    return $LASTEXITCODE -eq 0
+}
+
+function AssertCleanGitTree ([string]$ProjectFolder)
+{
+    $status = & git -C $ProjectFolder status --porcelain
+    if($status) {
+        throw "The Git working tree has uncommitted changes. Commit or stash them first, so the update can be reviewed in the diff:`n$($status -join "`n")"
     }
 }
