@@ -42,8 +42,10 @@ Describe 'Update-KnowITModuleTemplate' {
 
     BeforeEach {
         $name = 'KnowIT.T' + [guid]::NewGuid().ToString('N').Substring(0, 8)
-        $null = New-KnowITModule -Name $name -Path $TestDrive 6>$null
+        $null = New-KnowITModule -Name $name -Path $TestDrive -SkipGitInit 6>$null
         $script:project = Join-Path $TestDrive $name
+        # The test creates the repository itself: naming the initial branch avoids the hints of git init
+        $null = Invoke-Git init -q -b main
         Save-Project
     }
 
