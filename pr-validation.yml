@@ -1,0 +1,44 @@
+# Validation of pull requests into master: builds the module and runs the tests, without publishing.
+# Azure Repos ignores the 'pr' trigger of the YAML: this pipeline runs from the build validation
+# policy of master (Branch policies > Build validation).
+# It builds the module and runs the tests on both Linux and Windows.
+
+trigger: none
+
+jobs:
+- job: Linux
+  displayName: Build and test on Linux (as the release build)
+  pool:
+    vmImage: ubuntu-latest
+
+  steps:
+  - checkout: self
+    fetchDepth: 1
+
+  - pwsh: |
+      Install-PSResource Microsoft.PowerShell.PlatyPS, Pester -TrustRepository -PassThru
+    displayName: Install Module Dependencies
+
+  - pwsh: |
+      $PSVersionTable
+      ./build.ps1
+    displayName: Build Module
+
+- job: Windows
+  displayName: Build and test on Windows (PowerShell 7 and Windows PowerShell 5.1)
+  pool:
+    vmImage: windows-latest
+
+  steps:
+  - checkout: self
+    fetchDepth: 1
+
+  - pwsh: |
+      Install-PSResource Microsoft.PowerShell.PlatyPS, Pester -TrustRepository -PassThru
+    displayName: Install Module Dependencies
+
+  # dev-build.ps1 also runs the tests on Windows PowerShell 5.1, for the code that ships in generated modules
+  - pwsh: |
+      $PSVersionTable
+      ./dev-build.ps1
+    displayName: Build Module

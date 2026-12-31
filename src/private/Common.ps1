@@ -16,7 +16,8 @@ function ReadTextFile ([string]$Path)
 
 function IsGitRepository ([string]$ProjectFolder)
 {
-    $git = Get-Command git -CommandType Application -ErrorAction Ignore
+    # PATH can list git more than once (two installations, a repeated folder, /usr/bin and /bin on Linux): calling the array would run 'git git'
+    $git = Get-Command git -CommandType Application -ErrorAction Ignore | Select-Object -First 1
     if(!$git) {
         return $false
     }

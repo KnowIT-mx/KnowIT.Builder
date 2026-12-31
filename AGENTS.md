@@ -11,7 +11,7 @@ Tool-specific notes live in separate files, such as [CLAUDE.md](CLAUDE.md).
 
 | Command | Alias | Purpose |
 | --- | --- | --- |
-| `New-KnowITModule` | | Creates a module project from `src/template/` and runs `git init` |
+| `New-KnowITModule` | | Creates a module project from `src/template/` and runs `git init` (unless `-SkipGitInit`) |
 | `New-KnowITModuleFunction` | `nfunc` | Creates a public function file from `_function.template` |
 | `Build-KnowITModule` | `build` | Compiles `src/` into a single `.psm1`, the manifest and the help file |
 | `Test-KnowITModule` | `test` | Runs Pester 5+ tests, in the current session or in a job (optionally Windows PowerShell 5.1) |
@@ -37,6 +37,7 @@ build.ps1                    # CI build: ./run.ps1 + Test-KnowITModule + Build-K
 dev-build.ps1                # Local build: tests (also on Windows PowerShell 5.1 on Windows), then version '1.0.x-development'
 run.ps1                      # Imports src/KnowIT.Builder.psm1 into the current session
 azure-pipelines.yml          # Build, publish to the PowerShell Gallery, mirror to GitHub
+pr-validation.yml             # Pull request validation: build and tests on Linux and Windows
 docs/KnowIT.Builder/         # Markdown help of the commands (source of truth)
 src/
   KnowIT.Builder.psm1        # Module root
@@ -126,6 +127,8 @@ When changing the build:
 
 - `dev` is the trunk: commit and push there. The pipeline does not run on `dev`.
 - `master` is the release branch. Changes reach it through a pull request from `dev`. A push to `master` that touches `src/` or `module.psd1` runs [azure-pipelines.yml](azure-pipelines.yml): it builds with the pipeline's build number (`yyMMrrr`), **publishes to the PowerShell Gallery** and mirrors `master` and the tags to GitHub.
+- Pull requests into `master` are validated by [pr-validation.yml](pr-validation.yml), a separate pipeline that the build validation policy of `master` runs (Azure Repos ignores the `pr` trigger of the YAML). It builds and runs the tests on Linux (`build.ps1`) and on Windows (`dev-build.ps1`, which adds Windows PowerShell 5.1), with the default build number of Azure DevOps and without the variable group, so pull requests never use the release build numbers or the secrets.
+- In `azure-pipelines.yml`, `IsRelease` is true only on `master`: a manual run from another branch builds and tests, but does not publish or mirror.
 - `origin` (Azure Repos) is the source of truth. `github` is a mirror that the pipeline force-pushes with `--prune`: never push to it directly.
 - The release line is set by `Version` in `module.psd1` (currently `0.10.x-prerelease`). Change it only when asked.
 
@@ -133,7 +136,6 @@ When changing the build:
 
 Current code that does not follow the guides. Fix it when you work on that area, and do not copy it:
 
-- `New-KnowITModule` checks `$SkipGitInit`, which is not a parameter, so `git init` always runs.
 - `ParseSource` writes to `$SourceBuilder` (a variable of `BuildPSM`, through dynamic scope) instead of its own `$Builder` parameter.
 - `BuildPSM.ps1`, `Manifest.ps1` and `ModuleData.ps1` have no BOM.
 - Several paths are built by interpolation instead of `Join-Path` (always with `/`, which is acceptable).

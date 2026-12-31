@@ -38,5 +38,5 @@ As of 2026-12-29: version line `0.10.x-prerelease`, 8 public commands. All of th
 
 Pending:
 
-- `New-KnowITModule` ignores `$SkipGitInit` (not a parameter).
-- The pipeline runs only on `master`: nothing builds or validates `dev` or pull requests.
+- Pull request validation: create a pipeline from `pr-validation.yml` in Azure DevOps and add it as the build validation policy of `master` (Branch policies > Build validation). Until then, pull requests are not validated.
+- Pushes to `dev` are not built (no CI trigger on `dev`).

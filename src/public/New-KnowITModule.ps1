@@ -9,7 +9,9 @@
         [Parameter(Mandatory)]
         [string]$Name,
 
-        [string]$Path = $PWD.Path
+        [string]$Path = $PWD.Path,
+
+        [switch]$SkipGitInit
     )
 
     try {
@@ -32,7 +34,8 @@
         ReplaceModuleData $moduleFileContent $moduleData
         | Set-Content $modulePath/module.psd1 -Encoding utf8BOM -Force
 
-        $gitCommand = Get-Command git -CommandType Application -ErrorAction Ignore
+        # PATH can list git more than once (two installations, a repeated folder, /usr/bin and /bin on Linux): calling the array would run 'git git'
+        $gitCommand = Get-Command git -CommandType Application -ErrorAction Ignore | Select-Object -First 1
         if($gitCommand -and !$SkipGitInit) {
             Push-Location $modulePath
             & $gitCommand init

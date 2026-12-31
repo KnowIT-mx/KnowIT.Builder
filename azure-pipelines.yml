@@ -1,5 +1,7 @@
 name: $(Date:yyMM)$(Rev:rrr)
 
+# Release: a push to master builds, publishes to the PowerShell Gallery and mirrors to GitHub.
+# Pull requests into master are validated by pr-validation.yml.
 trigger:
   branches:
     include:
@@ -14,6 +16,7 @@ pool:
 
 variables:
   ModuleName: KnowIT.Builder
+  # Only master publishes: a manual run from another branch stops after the build and the tests
   IsRelease: $[eq(variables['Build.SourceBranch'], 'refs/heads/master')]
 
 jobs:
